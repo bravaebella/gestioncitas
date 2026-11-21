@@ -83,6 +83,10 @@ export interface Ajustes {
   cierre: string // HH:MM
   diasCerrados: number[] // 0 = domingo
   tema: Tema
+  /** Nombre del programa de fidelización que ven las clientas. */
+  nombreClub: string
+  /** WhatsApp del estudio: a este número escriben las clientas desde el Club. */
+  whatsappEstudio: string
 }
 
 export interface DB {

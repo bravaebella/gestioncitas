@@ -109,6 +109,7 @@ const aAjustes = (r: Fila): Ajustes => ({
   calendario: r.calendario as Ajustes['calendario'], aviso60: Boolean(r.aviso_60), aviso30: Boolean(r.aviso_30),
   canal: r.canal as Ajustes['canal'], apertura: hhmm(r.apertura), cierre: hhmm(r.cierre),
   diasCerrados: ((r.dias_cerrados as number[]) ?? []).map(Number), tema: r.tema as Ajustes['tema'],
+  nombreClub: String(r.nombre_club ?? "Club Brava e' Bella"), whatsappEstudio: String(r.whatsapp_estudio ?? ''),
 })
 
 // ——— escritura ———
@@ -129,7 +130,7 @@ export function filaAjustes(a: Partial<Ajustes>): Fila {
   const m: Record<keyof Ajustes, string> = {
     nombreEstudio: 'nombre_estudio', moneda: 'moneda', codigoPais: 'codigo_pais', calendario: 'calendario',
     aviso60: 'aviso_60', aviso30: 'aviso_30', canal: 'canal', apertura: 'apertura', cierre: 'cierre',
-    diasCerrados: 'dias_cerrados', tema: 'tema',
+    diasCerrados: 'dias_cerrados', tema: 'tema', nombreClub: 'nombre_club', whatsappEstudio: 'whatsapp_estudio',
   }
   const f: Fila = {}
   for (const [k, v] of Object.entries(a)) if (m[k as keyof Ajustes] && v !== undefined) f[m[k as keyof Ajustes]] = v

@@ -134,6 +134,18 @@ export function Ajustes() {
         </div>
       </Seccion>
 
+      <Seccion titulo="Club de fidelización" nota="Las clientas escriben a este WhatsApp al tocar «Agendar mi cita» en su tarjeta.">
+        <div className="field">
+          <label className="label" htmlFor="a-club">Nombre del club</label>
+          <input id="a-club" className="input" value={aj.nombreClub ?? ''} onChange={(e) => acc.guardarAjustes({ nombreClub: e.target.value })} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="a-wa">WhatsApp del estudio</label>
+          <input id="a-wa" className="input" type="tel" inputMode="tel" placeholder="8888 8888" value={aj.whatsappEstudio ?? ''}
+            onChange={(e) => acc.guardarAjustes({ whatsappEstudio: e.target.value })} />
+        </div>
+      </Seccion>
+
       <Seccion titulo="Cuenta" nota="Tus datos se guardan en la nube: si cambias de teléfono, entra con el mismo correo.">
         <div className="card row">
           <span className="row-main">

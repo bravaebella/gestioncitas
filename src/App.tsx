@@ -7,19 +7,20 @@ import { StoreProvider, useStore } from './lib/store'
 import { Agenda } from './screens/Agenda'
 import { Ajustes } from './screens/Ajustes'
 import { CitaDetalle } from './screens/CitaDetalle'
+import { Club } from './screens/Club'
 import { CitaForm } from './screens/CitaForm'
 import { Finanzas } from './screens/Finanzas'
 import { Hoy } from './screens/Hoy'
 import { Portafolio } from './screens/Portafolio'
 
-type Ruta = 'hoy' | 'agenda' | 'portafolio' | 'finanzas' | 'ajustes'
+type Ruta = 'hoy' | 'agenda' | 'portafolio' | 'finanzas' | 'club' | 'ajustes'
 
-// Rutas: #hoy, #agenda, #agenda-2026-11-21, #portafolio, #finanzas, #ajustes (las dos últimas desde «Más»)
+// Rutas: #hoy, #agenda, #agenda-2026-11-21, #portafolio, #finanzas, #club, #ajustes (las tres últimas desde «Más»)
 function leerRuta(): { ruta: Ruta; d?: string } {
   const h = window.location.hash.replace(/^#\/?/, '')
   const m = h.match(/^agenda-(\d{4}-\d{2}-\d{2})$/)
   if (m) return { ruta: 'agenda', d: m[1] }
-  const rutas: Ruta[] = ['hoy', 'agenda', 'portafolio', 'finanzas', 'ajustes']
+  const rutas: Ruta[] = ['hoy', 'agenda', 'portafolio', 'finanzas', 'club', 'ajustes']
   return { ruta: rutas.includes(h as Ruta) ? (h as Ruta) : 'hoy' }
 }
 
@@ -32,7 +33,7 @@ const NAV: { ruta: Ruta; label: string; icon: string }[] = [
 // Módulos del menú «Más». Los nuevos se agregan aquí.
 const MAS: { ruta?: Ruta; label: string; sub: string; icon: string }[] = [
   { ruta: 'finanzas', label: 'Finanzas', sub: 'Ingresos, gastos y ganancia del mes', icon: 'chart' },
-  { label: 'Club de fidelización', sub: 'Próximamente: sellos, premios y promociones', icon: 'gift' },
+  { ruta: 'club', label: 'Club de fidelización', sub: 'Sellos, premios y promociones', icon: 'gift' },
   { ruta: 'ajustes', label: 'Configuración', sub: 'Tratamientos, horario, calendario y cuenta', icon: 'gear' },
 ]
 
@@ -109,6 +110,7 @@ function Shell() {
         {loc.ruta === 'agenda' && <Agenda key={loc.d ?? 'agenda'} diaInicial={loc.d} />}
         {loc.ruta === 'portafolio' && <Portafolio />}
         {loc.ruta === 'finanzas' && <Finanzas />}
+        {loc.ruta === 'club' && <Club />}
         {loc.ruta === 'ajustes' && <Ajustes />}
 
         <nav className="nav" aria-label="Secciones">

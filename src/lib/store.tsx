@@ -25,6 +25,8 @@ export const AJUSTES_INICIALES: Ajustes = {
   cierre: '18:00',
   diasCerrados: [0],
   tema: 'auto',
+  nombreClub: "Club Brava e' Bella",
+  whatsappEstudio: '',
 }
 
 // Catálogo de arranque: precios y tiempos de ejemplo, se cambian en Configuración.

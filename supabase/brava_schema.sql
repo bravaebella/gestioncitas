@@ -608,3 +608,271 @@ alter table brava.miembros drop constraint if exists miembros_rol_check;
 alter table brava.miembros add constraint miembros_rol_check check (rol in ('duena', 'asistente', 'desarrollador'));
 alter table brava.admins_permitidos drop constraint if exists admins_permitidos_rol_check;
 alter table brava.admins_permitidos add constraint admins_permitidos_rol_check check (rol in ('duena', 'asistente', 'desarrollador'));
+
+-- ============================================================
+-- Club: panel de la dueña, canje, sellos manuales, avisos automáticos y push
+-- (migraciones brava_club_panel_y_avisos y brava_recordatorios_push_clientas)
+-- Los secretos (push_secreto, vapid_privada, vapid_publica) se cargan aparte en
+-- brava.config_interna y NO van en este archivo.
+-- ============================================================
+-- Club: datos del estudio, panel de la dueña, canje, sellos manuales y avisos automáticos.
+alter table brava.ajustes add column if not exists whatsapp_estudio text not null default '';
+
+-- Secretos internos (solo los usa la base): nadie más los lee.
+create table if not exists brava.config_interna (clave text primary key, valor text not null);
+alter table brava.config_interna enable row level security;
+revoke all on brava.config_interna from anon, authenticated;
+
+-- ——— Panel de la dueña ———
+create or replace function brava.club_panel()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare hoy date := (now() at time zone 'America/Managua')::date;
+begin
+  if not brava.es_miembro() then raise exception 'sin_permiso' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', c.id, 'nombre', c.nombre, 'telefono', c.telefono, 'token', c.club_token,
+      'club_desde', c.club_desde, 'acepta_promos', c.acepta_promos, 'cumpleanos', c.cumpleanos,
+      'con_avisos', exists (select 1 from brava.push_suscripciones s where s.clienta_id = c.id),
+      'ultima_cita', (select max(ci.inicio) from brava.citas ci where ci.clienta_id = c.id and ci.estado = 'atendida'),
+      'tarjetas', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'programa_id', p.id, 'programa', p.nombre, 'premio', p.premio, 'meta', p.sellos_meta,
+          'personal', p.alcance = 'personal',
+          'sellos', coalesce((select sum(s.cantidad) from brava.sellos s join brava.tarjetas t on t.id = s.tarjeta_id
+                              where t.clienta_id = c.id and t.programa_id = p.id and t.completada_en is null), 0),
+          'premios_listos', (select count(*) from brava.tarjetas t where t.clienta_id = c.id and t.programa_id = p.id
+                              and t.completada_en is not null and t.canjeada_en is null),
+          'canjeados', (select count(*) from brava.tarjetas t where t.clienta_id = c.id and t.programa_id = p.id
+                              and t.canjeada_en is not null)
+        ) order by p.alcance desc, p.creado_en)
+        from brava.programas_de(c.id, hoy) p), '[]'::jsonb)
+    ) order by c.nombre)
+    from brava.clientas c), '[]'::jsonb);
+end;
+$$;
+
+create or replace function brava.club_canjear(p_clienta uuid, p_programa uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare t_id uuid;
+begin
+  if not brava.es_miembro() then raise exception 'sin_permiso' using errcode = '42501'; end if;
+  select id into t_id from brava.tarjetas
+   where clienta_id = p_clienta and programa_id = p_programa and completada_en is not null and canjeada_en is null
+   order by numero limit 1;
+  if t_id is null then return false; end if;
+  update brava.tarjetas set canjeada_en = now() where id = t_id;
+  return true;
+end;
+$$;
+
+-- Sellos a mano (p. ej. tarjetas de papel). Negativo quita los últimos sellos a mano de la tarjeta abierta.
+create or replace function brava.club_sello_manual(p_clienta uuid, p_programa uuid, p_cantidad integer)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  p brava.programas_fidelidad;
+  t brava.tarjetas;
+  dar integer := p_cantidad;
+  tiene integer;
+  n integer;
+  s record;
+begin
+  if not brava.es_miembro() then raise exception 'sin_permiso' using errcode = '42501'; end if;
+  select * into p from brava.programas_fidelidad where id = p_programa;
+  if p.id is null then raise exception 'programa_no_existe'; end if;
+
+  if dar < 0 then
+    for s in select se.id, se.cantidad from brava.sellos se join brava.tarjetas ta on ta.id = se.tarjeta_id
+             where ta.clienta_id = p_clienta and ta.programa_id = p_programa and ta.completada_en is null and se.motivo = 'manual'
+             order by se.creado_en desc loop
+      exit when dar >= 0;
+      if s.cantidad <= -dar then
+        delete from brava.sellos where id = s.id; dar := dar + s.cantidad;
+      else
+        update brava.sellos set cantidad = cantidad + dar where id = s.id; dar := 0;
+      end if;
+    end loop;
+    return;
+  end if;
+
+  while dar > 0 loop
+    select * into t from brava.tarjetas where clienta_id = p_clienta and programa_id = p_programa and completada_en is null
+      order by numero desc limit 1;
+    if not found then
+      insert into brava.tarjetas (clienta_id, programa_id, numero)
+      values (p_clienta, p_programa, coalesce((select max(numero) from brava.tarjetas where clienta_id = p_clienta and programa_id = p_programa), 0) + 1)
+      returning * into t;
+    end if;
+    select coalesce(sum(cantidad), 0) into tiene from brava.sellos where tarjeta_id = t.id;
+    n := least(dar, p.sellos_meta - tiene);
+    if n > 0 then
+      insert into brava.sellos (tarjeta_id, cita_id, cantidad, motivo) values (t.id, null, n, 'manual');
+    end if;
+    if tiene + greatest(n, 0) >= p.sellos_meta then
+      update brava.tarjetas set completada_en = now() where id = t.id;
+    end if;
+    dar := dar - greatest(n, 0);
+    exit when n <= 0 and tiene < p.sellos_meta;
+  end loop;
+end;
+$$;
+
+revoke all on function brava.club_panel() from public, anon;
+revoke all on function brava.club_canjear(uuid, uuid) from public, anon;
+revoke all on function brava.club_sello_manual(uuid, uuid, integer) from public, anon;
+grant execute on function brava.club_panel(), brava.club_canjear(uuid, uuid), brava.club_sello_manual(uuid, uuid, integer) to authenticated;
+
+-- ——— Mensajes automáticos (sello sumado y premio listo) ———
+create or replace function brava.mensaje_automatico(p_clienta uuid, p_tipo text, p_titulo text, p_cuerpo text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare m_id uuid;
+begin
+  -- Solo a quien ya entró al Club.
+  if not exists (select 1 from brava.clientas where id = p_clienta and club_desde is not null) then return; end if;
+  insert into brava.mensajes (tipo, titulo, cuerpo, audiencia, enviar_en, enviado_en)
+  values (p_tipo, p_titulo, p_cuerpo, 'automatico', now(), now()) returning id into m_id;
+  insert into brava.mensaje_clientas (mensaje_id, clienta_id) values (m_id, p_clienta);
+end;
+$$;
+revoke all on function brava.mensaje_automatico(uuid, text, text, text) from public, anon, authenticated;
+
+create or replace function brava.sellos_aviso_trigger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  t brava.tarjetas; p brava.programas_fidelidad; total integer;
+begin
+  select * into t from brava.tarjetas where id = new.tarjeta_id;
+  select * into p from brava.programas_fidelidad where id = t.programa_id;
+  select coalesce(sum(cantidad), 0) into total from brava.sellos where tarjeta_id = t.id;
+  if total >= p.sellos_meta then return new; end if;  -- el aviso del premio llega aparte
+  perform brava.mensaje_automatico(t.clienta_id, 'sello',
+    case when new.cantidad = 1 then '💅 ¡Sumaste un sello!' else '💅 ¡Sumaste ' || new.cantidad || ' sellos!' end,
+    'Llevas ' || total || ' de ' || p.sellos_meta || '. Te faltan ' || (p.sellos_meta - total) || ' para: ' || p.premio || ' 🎁');
+  return new;
+end;
+$$;
+drop trigger if exists sellos_aviso on brava.sellos;
+create trigger sellos_aviso after insert on brava.sellos for each row execute function brava.sellos_aviso_trigger();
+
+create or replace function brava.tarjeta_completa_trigger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare p brava.programas_fidelidad;
+begin
+  if new.completada_en is not null and old.completada_en is null and new.canjeada_en is null then
+    select * into p from brava.programas_fidelidad where id = new.programa_id;
+    perform brava.mensaje_automatico(new.clienta_id, 'premio', '🎁 ¡Tu premio está listo!',
+      'Completaste tu tarjeta. Tu premio: ' || p.premio || '. Agenda tu cita y lo usamos ✨');
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists tarjeta_completa on brava.tarjetas;
+create trigger tarjeta_completa after update of completada_en on brava.tarjetas for each row execute function brava.tarjeta_completa_trigger();
+
+-- Cada aviso automático pide a la función brava-push que lo envíe (se ejecuta al confirmar).
+create or replace function brava.push_automatico_trigger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from brava.mensajes where id = new.mensaje_id and audiencia = 'automatico') then
+    perform net.http_post(
+      url := 'https://fwzlkiowigpnkhjffzpr.supabase.co/functions/v1/brava-push',
+      body := jsonb_build_object('mensaje_id', new.mensaje_id),
+      headers := jsonb_build_object('Content-Type', 'application/json',
+                   'x-brava-secreto', (select valor from brava.config_interna where clave = 'push_secreto')));
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists push_automatico on brava.mensaje_clientas;
+create trigger push_automatico after insert on brava.mensaje_clientas for each row execute function brava.push_automatico_trigger();
+
+-- La clienta ve el WhatsApp del estudio (para «Agendar mi cita»).
+create or replace function brava.club_entrar(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  c brava.clientas;
+  hoy date := (now() at time zone 'America/Managua')::date;
+begin
+  select * into c from brava.clienta_por_token(p_token);
+  if c.id is null then
+    raise exception 'enlace_invalido' using errcode = 'P0001';
+  end if;
+
+  return jsonb_build_object(
+    'clienta', jsonb_build_object(
+      'nombre', c.nombre, 'cumpleanos', c.cumpleanos,
+      'acepta_promos', c.acepta_promos, 'club_desde', c.club_desde),
+    'estudio', (select jsonb_build_object('nombre', a.nombre_estudio, 'club', a.nombre_club,
+                  'telefono_pais', a.codigo_pais, 'whatsapp', a.whatsapp_estudio) from brava.ajustes a),
+    'tarjetas', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'programa', p.nombre, 'premio', p.premio, 'meta', p.sellos_meta,
+        'personal', p.alcance = 'personal', 'hasta', p.hasta,
+        'sellos', coalesce((select sum(s.cantidad) from brava.sellos s
+                            join brava.tarjetas t on t.id = s.tarjeta_id
+                            where t.clienta_id = c.id and t.programa_id = p.id
+                              and t.completada_en is null), 0),
+        'premios_listos', (select count(*) from brava.tarjetas t
+                           where t.clienta_id = c.id and t.programa_id = p.id
+                             and t.completada_en is not null and t.canjeada_en is null),
+        'completadas', (select count(*) from brava.tarjetas t
+                        where t.clienta_id = c.id and t.programa_id = p.id
+                          and t.completada_en is not null)
+      ) order by p.alcance desc, p.creado_en)
+      from brava.programas_de(c.id, hoy) p), '[]'::jsonb),
+    'proximas', coalesce((
+      select jsonb_agg(jsonb_build_object('inicio', ci.inicio, 'fin', ci.fin, 'tipo', ci.tipo,
+        'tratamientos', (select jsonb_agg(ct.nombre) from brava.cita_tratamientos ct where ct.cita_id = ci.id))
+        order by ci.inicio)
+      from brava.citas ci
+      where ci.clienta_id = c.id and ci.estado = 'agendada' and ci.fin > now()), '[]'::jsonb),
+    'historial', coalesce((
+      select jsonb_agg(jsonb_build_object('inicio', h.inicio, 'tipo', h.tipo) order by h.inicio desc)
+      from (select ci.inicio, ci.tipo from brava.citas ci
+            where ci.clienta_id = c.id and ci.estado = 'atendida'
+            order by ci.inicio desc limit 12) h), '[]'::jsonb),
+    'mensajes', coalesce((
+      select jsonb_agg(jsonb_build_object('id', m.id, 'tipo', m.tipo, 'titulo', m.titulo,
+        'cuerpo', m.cuerpo, 'fecha', m.enviar_en, 'leido', mc.leido_en is not null)
+        order by m.enviar_en desc)
+      from brava.mensaje_clientas mc join brava.mensajes m on m.id = mc.mensaje_id
+      where mc.clienta_id = c.id and m.enviar_en <= now()), '[]'::jsonb)
+  );
+end;
+$$;
+grant select on brava.config_interna to service_role;
+grant select, update, delete on brava.push_suscripciones, brava.mensaje_clientas, brava.mensajes, brava.clientas to service_role;
+
+-- Recordatorio de cita como aviso del Club (cada 5 minutos con pg_cron).
+create or replace function brava.recordatorios_clientas()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare
+  r record;
+  n integer := 0;
+  aj brava.ajustes;
+begin
+  select * into aj from brava.ajustes limit 1;
+  for r in
+    select re.id, re.minutos_antes, c.clienta_id, c.inicio, c.tipo
+    from brava.recordatorios re
+    join brava.citas c on c.id = re.cita_id
+    join brava.clientas cl on cl.id = c.clienta_id
+    where re.push_clienta_en is null
+      and re.enviar_en <= now() and re.enviar_en > now() - interval '20 minutes'
+      and c.estado = 'agendada' and c.inicio > now()
+      and cl.club_desde is not null
+      and ((re.minutos_antes = 60 and aj.aviso_60) or (re.minutos_antes = 30 and aj.aviso_30))
+  loop
+    perform brava.mensaje_automatico(r.clienta_id, 'recordatorio',
+      case when r.minutos_antes = 60 then '⏰ Tu cita es en 1 hora' else '⏰ Tu cita es en 30 minutos' end,
+      'Te esperamos a las ' || to_char(r.inicio at time zone 'America/Managua', 'FMHH12:MI am') || ' para tu '
+        || case r.tipo when 'manicura' then 'manicura' when 'pedicura' then 'pedicura' else 'manicura y pedicura' end
+        || case when r.minutos_antes = 30 then '. Ya todo está listo para ti 💅' else ' 💅' end);
+    update brava.recordatorios set push_clienta_en = now() where id = r.id;
+    n := n + 1;
+  end loop;
+  return n;
+end;
+$$;
+revoke all on function brava.recordatorios_clientas() from public, anon, authenticated;
+select cron.schedule('brava-recordatorios', '*/5 * * * *', 'select brava.recordatorios_clientas()');

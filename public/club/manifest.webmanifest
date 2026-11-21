@@ -1,0 +1,16 @@
+{
+  "name": "Club Brava e' Bella",
+  "short_name": "Club Brava",
+  "description": "Tu tarjeta de sellos de Brava e' Bella Nail's Studio",
+  "lang": "es",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0a0b",
+  "theme_color": "#0e0a0b",
+  "icons": [
+    { "src": "../icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "../icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -15,7 +15,7 @@ export function ConfirmButton({
       type="button"
       className={className}
       aria-label={armado ? confirmar : ariaLabel}
-      style={armado ? { background: 'var(--danger-bg)', borderColor: 'var(--danger-bg)', color: '#fff' } : undefined}
+      style={armado && className.includes('btn-danger') ? { background: 'var(--danger-bg)', borderColor: 'var(--danger-bg)', color: '#fff' } : undefined}
       onClick={() => (armado ? (setArmado(false), onConfirm()) : setArmado(true))}
     >
       {armado ? confirmar : children}
