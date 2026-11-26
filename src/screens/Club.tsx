@@ -47,7 +47,7 @@ export function Club() {
   const nuevoPrograma = (clientaId?: string): Programa => ({
     id: uid(), nombre: clientaId ? 'Tarjeta especial' : 'Tarjeta de siempre', sellos_meta: 8, premio: '',
     alcance: clientaId ? 'personal' : 'general', clienta_id: clientaId ?? null, reemplaza_general: false,
-    sellos_por_cita: 1, sellos_por_ambas: 2, activo: true, desde: null, hasta: null,
+    sellos_por_cita: 1, sellos_por_ambas: 2, servicio: 'todos', activo: true, desde: null, hasta: null,
   })
 
   return (
@@ -200,7 +200,7 @@ function ClientaSheet({ c, onClose, recargar, onMensaje, onPersonal }: {
       {c.tarjetas.map((t) => (
         <div key={t.programa_id} className="card card-pad club-tarjeta">
           <div className="section-head">
-            <span className="section-title">{t.programa}{t.personal ? ' · personal' : ''}</span>
+            <span className="section-title">{t.programa}{t.personal ? ' · personal' : ''}{t.servicio && t.servicio !== 'todos' ? ` · ${t.servicio}` : ''}</span>
             <span className="note">{t.sellos} de {t.meta}</span>
           </div>
           <div className="sellos-grande" role="img" aria-label={`${t.sellos} de ${t.meta} sellos`}>
@@ -232,8 +232,10 @@ function ClientaSheet({ c, onClose, recargar, onMensaje, onPersonal }: {
 
 // ——— Tarjetas (programas) ———
 
+const ETIQUETA_SERVICIO = { todos: 'Todos los servicios', manicura: 'Solo manicura', pedicura: 'Solo pedicura' }
+
 function textoPrograma(p: Programa) {
-  const partes = [`${p.sellos_meta} sellos → ${p.premio || 'sin premio'}`]
+  const partes = [`${p.sellos_meta} sellos → ${p.premio || 'sin premio'}`, ETIQUETA_SERVICIO[p.servicio ?? 'todos']]
   if (p.desde || p.hasta) partes.push([p.desde && `desde ${fechaCorta(p.desde)}`, p.hasta && `hasta ${fechaCorta(p.hasta)}`].filter(Boolean).join(' '))
   if (p.alcance === 'personal') partes.push(p.reemplaza_general ? 'reemplaza la de siempre' : 'se suma a la de siempre')
   return partes.join(' · ')
@@ -321,10 +323,18 @@ function ProgramaSheet({ p, clientas, onClose, onGuardado }: {
         <label className="label" htmlFor="pr-premio">Premio</label>
         <input id="pr-premio" className="input" value={f.premio} onChange={(e) => set({ premio: e.target.value })} placeholder="Manicura en gel gratis" />
       </div>
+      <div className="field">
+        <span className="label">Servicio que suma sellos</span>
+        <Segmented label="Servicio que suma sellos" value={f.servicio ?? 'todos'} onChange={(v) => set({ servicio: v })}
+          options={[{ value: 'todos', label: 'Todos' }, { value: 'manicura', label: 'Manicura' }, { value: 'pedicura', label: 'Pedicura' }]} />
+        <span className="note">{f.servicio === 'manicura' ? 'Suma con citas de manicura, y de mani y pedi.' : f.servicio === 'pedicura' ? 'Suma con citas de pedicura, y de mani y pedi.' : 'Suma con cualquier cita atendida.'}</span>
+      </div>
       <div className="card list">
         <Contador label="Sellos para el premio" value={f.sellos_meta} min={1} max={30} onChange={(n) => set({ sellos_meta: n })} />
         <Contador label="Sellos por cita" value={f.sellos_por_cita} min={0} max={5} onChange={(n) => set({ sellos_por_cita: n })} />
-        <Contador label="Cita de mani y pedi" value={f.sellos_por_ambas} min={0} max={5} onChange={(n) => set({ sellos_por_ambas: n })} />
+        {(f.servicio ?? 'todos') === 'todos' && (
+          <Contador label="Cita de mani y pedi" value={f.sellos_por_ambas} min={0} max={5} onChange={(n) => set({ sellos_por_ambas: n })} />
+        )}
       </div>
       <div className="grid-2">
         <div className="field">

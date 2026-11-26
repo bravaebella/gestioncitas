@@ -876,3 +876,11 @@ end;
 $$;
 revoke all on function brava.recordatorios_clientas() from public, anon, authenticated;
 select cron.schedule('brava-recordatorios', '*/5 * * * *', 'select brava.recordatorios_clientas()');
+
+-- ============================================================
+-- Sellos por servicio (migración brava_sellos_por_servicio):
+-- cada tarjeta suma solo con 'todos', 'manicura' o 'pedicura'.
+-- dar_sellos y club_panel se redefinieron con esta regla (ver historial de migraciones).
+-- ============================================================
+alter table brava.programas_fidelidad add column if not exists servicio text not null default 'todos'
+  check (servicio in ('todos', 'manicura', 'pedicura'));

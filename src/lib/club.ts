@@ -10,6 +10,7 @@ export interface TarjetaPanel {
   premio: string
   meta: number
   personal: boolean
+  servicio?: Servicio
   sellos: number
   premios_listos: number
   canjeados: number
@@ -28,6 +29,9 @@ export interface ClientaClub {
   tarjetas: TarjetaPanel[]
 }
 
+/** Con qué servicio suma sellos la tarjeta. */
+export type Servicio = 'todos' | 'manicura' | 'pedicura'
+
 export interface Programa {
   id: string
   nombre: string
@@ -38,6 +42,7 @@ export interface Programa {
   reemplaza_general: boolean
   sellos_por_cita: number
   sellos_por_ambas: number
+  servicio: Servicio
   activo: boolean
   desde: string | null
   hasta: string | null

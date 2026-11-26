@@ -12,9 +12,9 @@ export const PANEL: ClientaClub[] = [
 ]
 
 export const PROGRAMAS: Programa[] = [
-  { id: gen, nombre: 'Tarjeta de siempre', sellos_meta: 8, premio: 'Manicura en gel gratis', alcance: 'general', clienta_id: null, reemplaza_general: false, sellos_por_cita: 1, sellos_por_ambas: 2, activo: true, desde: null, hasta: null, creado_en: '2026-11-01' },
-  { id: 'p2', nombre: 'Diciembre mágico', sellos_meta: 4, premio: 'Nail art navideño', alcance: 'general', clienta_id: null, reemplaza_general: false, sellos_por_cita: 1, sellos_por_ambas: 1, activo: true, desde: '2026-12-01', hasta: '2026-12-31', creado_en: '2026-11-02' },
-  { id: 'p3', nombre: 'VIP', sellos_meta: 5, premio: 'Pedicura spa gratis', alcance: 'personal', clienta_id: 'c2', reemplaza_general: true, sellos_por_cita: 1, sellos_por_ambas: 2, activo: true, desde: null, hasta: null, creado_en: '2026-11-03' },
+  { id: gen, nombre: 'Tarjeta de siempre', sellos_meta: 8, premio: 'Manicura en gel gratis', alcance: 'general', clienta_id: null, reemplaza_general: false, sellos_por_cita: 1, sellos_por_ambas: 2, servicio: 'todos', activo: true, desde: null, hasta: null, creado_en: '2026-11-01' },
+  { id: 'p2', nombre: 'Diciembre mágico', sellos_meta: 4, premio: 'Nail art navideño', alcance: 'general', clienta_id: null, reemplaza_general: false, sellos_por_cita: 1, sellos_por_ambas: 1, servicio: 'manicura', activo: true, desde: '2026-12-01', hasta: '2026-12-31', creado_en: '2026-11-02' },
+  { id: 'p3', nombre: 'VIP', sellos_meta: 5, premio: 'Pedicura spa gratis', alcance: 'personal', clienta_id: 'c2', reemplaza_general: true, sellos_por_cita: 1, sellos_por_ambas: 2, servicio: 'todos', activo: true, desde: null, hasta: null, creado_en: '2026-11-03' },
 ]
 
 export const MENSAJES: MensajeEnviado[] = [
