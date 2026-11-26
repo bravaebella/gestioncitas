@@ -54,7 +54,7 @@ export function Club() {
     <main className="screen">
       <Header title={aj.nombreClub || 'Club'} sub={clientas ? `${enClub} en el Club · ${premios} ${premios === 1 ? 'premio' : 'premios'} por entregar` : 'Cargando…'} />
       <Segmented label="Sección del Club" value={pestana} onChange={setPestana}
-        options={[{ value: 'clientas', label: 'Clientas' }, { value: 'programas', label: 'Tarjetas' }, { value: 'mensajes', label: 'Mensajes' }]} />
+        options={[{ value: 'clientas', label: 'Clientes' }, { value: 'programas', label: 'Tarjetas' }, { value: 'mensajes', label: 'Mensajes' }]} />
 
       {error && (
         <div className="error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -137,11 +137,11 @@ function Clientas({ clientas, onVer }: { clientas: ClientaClub[]; onVer: (id: st
   }, [clientas, buscar, filtro])
 
   if (clientas.length === 0) {
-    return <div className="card empty">Las clientas aparecen aquí cuando les agendas su primera cita.</div>
+    return <div className="card empty">Los clientes aparecen aquí cuando les agendas su primera cita.</div>
   }
   return (
     <>
-      <input className="input" type="search" placeholder="Buscar clienta" aria-label="Buscar clienta" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+      <input className="input" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       <div className="chips" role="group" aria-label="Filtrar">
         {([['todas', 'Todas'], ['premio', 'Premio listo'], ['club', 'En el Club'], ['invitar', 'Por invitar']] as const).map(([v, l]) => (
           <button key={v} type="button" className="chip" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{l}</button>
@@ -200,7 +200,7 @@ function ClientaSheet({ c, onClose, recargar, onMensaje, onPersonal }: {
       {c.tarjetas.map((t) => (
         <div key={t.programa_id} className="card card-pad club-tarjeta">
           <div className="section-head">
-            <span className="section-title">{t.programa}{t.personal ? ' · solo para ella' : ''}</span>
+            <span className="section-title">{t.programa}{t.personal ? ' · personal' : ''}</span>
             <span className="note">{t.sellos} de {t.meta}</span>
           </div>
           <div className="sellos-grande" role="img" aria-label={`${t.sellos} de ${t.meta} sellos`}>
@@ -221,11 +221,11 @@ function ClientaSheet({ c, onClose, recargar, onMensaje, onPersonal }: {
       ))}
       <p className="note">Los sellos se suman solos al marcar la cita como «Atendida». Estos botones son para ajustes a mano, como pasar una tarjeta de papel. «Quitar» solo quita sellos puestos a mano.</p>
 
-      <EnlaceMensaje url={invitar} className="btn btn-block" sinNumero={() => ui.avisar('Esta clienta no tiene número guardado.')}>
+      <EnlaceMensaje url={invitar} className="btn btn-block" sinNumero={() => ui.avisar('Este cliente no tiene número guardado.')}>
         <Icon name="chat" size={17} /> {c.club_desde ? 'Reenviar su enlace del Club' : 'Invitar al Club por WhatsApp'}
       </EnlaceMensaje>
       {c.club_desde && <button type="button" className="btn btn-block" onClick={onMensaje}><Icon name="bell" size={17} /> Enviarle un mensaje</button>}
-      <button type="button" className="btn btn-block" onClick={onPersonal}><Icon name="gift" size={17} /> Tarjeta especial solo para ella</button>
+      <button type="button" className="btn btn-block" onClick={onPersonal}><Icon name="gift" size={17} /> Tarjeta especial personal</button>
     </Sheet>
   )
 }
@@ -243,7 +243,7 @@ const fechaCorta = (d: string) => new Date(d + 'T12:00').toLocaleDateString('es-
 function Programas({ programas, clientas, onEditar, onNuevo }: {
   programas: Programa[]; clientas: ClientaClub[]; onEditar: (p: Programa) => void; onNuevo: () => void
 }) {
-  const nombre = (id: string | null) => clientas.find((c) => c.id === id)?.nombre ?? 'Clienta'
+  const nombre = (id: string | null) => clientas.find((c) => c.id === id)?.nombre ?? 'Cliente'
   const generales = programas.filter((p) => p.alcance === 'general')
   const personales = programas.filter((p) => p.alcance === 'personal')
   const fila = (p: Programa, titulo: string) => (
@@ -264,12 +264,12 @@ function Programas({ programas, clientas, onEditar, onNuevo }: {
         </div>
         {generales.length ? <div className="card list">{generales.map((p) => fila(p, p.nombre))}</div>
           : <div className="card empty">Aún no hay tarjeta. Crea la «Tarjeta de siempre» y, si quieres, campañas con fecha (por ejemplo, «Diciembre mágico»).</div>}
-        <p className="note">Si hay varias activas, la clienta junta sellos en todas a la vez.</p>
+        <p className="note">Si hay varias activas, el cliente junta sellos en todas a la vez.</p>
       </section>
       <section className="club-seccion">
-        <h2 className="section-title">Especiales para una clienta</h2>
+        <h2 className="section-title">Especiales para un cliente</h2>
         {personales.length ? <div className="card list">{personales.map((p) => fila(p, `${nombre(p.clienta_id)} · ${p.nombre}`))}</div>
-          : <div className="card empty">Se crean desde la ficha de cada clienta, en la pestaña Clientas.</div>}
+          : <div className="card empty">Se crean desde la ficha de cada cliente, en la pestaña Clientes.</div>}
       </section>
     </>
   )
@@ -311,7 +311,7 @@ function ProgramaSheet({ p, clientas, onClose, onGuardado }: {
   }
 
   return (
-    <Sheet title={existe ? 'Editar tarjeta' : f.alcance === 'personal' ? `Tarjeta para ${ella?.nombre.split(' ')[0] ?? 'ella'}` : 'Nueva tarjeta'} onClose={onClose}
+    <Sheet title={existe ? 'Editar tarjeta' : f.alcance === 'personal' ? `Tarjeta para ${ella?.nombre.split(' ')[0] ?? 'el cliente'}` : 'Nueva tarjeta'} onClose={onClose}
       footer={<button type="button" className="btn btn-primary btn-block" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar'}</button>}>
       <div className="field">
         <label className="label" htmlFor="pr-nombre">Nombre</label>
@@ -349,7 +349,7 @@ function ProgramaSheet({ p, clientas, onClose, onGuardado }: {
           </div>
         )}
       </div>
-      {f.alcance === 'personal' && <p className="note">{f.reemplaza_general ? 'Mientras esté activa, ella solo junta sellos en esta tarjeta.' : 'Ella junta sellos en esta y también en la de siempre.'}</p>}
+      {f.alcance === 'personal' && <p className="note">{f.reemplaza_general ? 'Mientras esté activa, solo junta sellos en esta tarjeta.' : 'Junta sellos en esta y también en la de siempre.'}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {existe && (
         <ConfirmButton className="btn btn-danger btn-block" confirmar="¿Borrar la tarjeta y sus sellos?"
@@ -382,7 +382,7 @@ function Mensajes({ mensajes, onNuevo }: { mensajes: MensajeEnviado[]; onNuevo: 
               <span className="row-main">
                 <span className="row-title">{m.titulo}</span>
                 <span className="row-sub">{mayus(new Date(m.enviar_en).toLocaleDateString('es-NI', { weekday: 'short', day: 'numeric', month: 'short' }))} · {ETIQUETA_AUDIENCIA[m.audiencia] ?? m.audiencia}</span>
-                <span className="row-sub">{m.total} {m.total === 1 ? 'clienta' : 'clientas'} · {m.con_push} con notificación · {m.leidos} {m.leidos === 1 ? 'lo leyó' : 'lo leyeron'}</span>
+                <span className="row-sub">{m.total} {m.total === 1 ? 'cliente' : 'clientes'} · {m.con_push} con notificación · {m.leidos} {m.leidos === 1 ? 'lo leyó' : 'lo leyeron'}</span>
               </span>
             </div>
           ))}
@@ -426,14 +426,14 @@ function PromoSheet({ clientas, para, onClose, onEnviado }: {
 
   return (
     <Sheet title="Nueva promoción" onClose={onClose} full
-      footer={<button type="button" className="btn btn-primary btn-block" disabled={enviando} onClick={enviar}>{enviando ? 'Enviando…' : `Enviar a ${destino.length} ${destino.length === 1 ? 'clienta' : 'clientas'}`}</button>}>
+      footer={<button type="button" className="btn btn-primary btn-block" disabled={enviando} onClick={enviar}>{enviando ? 'Enviando…' : `Enviar a ${destino.length} ${destino.length === 1 ? 'cliente' : 'clientes'}`}</button>}>
       <span className="label">Para quién</span>
       <div className="chips" role="group" aria-label="Para quién">
         {opciones.map((o) => <button key={o.v} type="button" className="chip" aria-pressed={audiencia === o.v} onClick={() => setAudiencia(o.v)}>{o.l}</button>)}
       </div>
-      {audiencia !== 'individual' && <p className="note">{audiencia === 'todas' ? 'Clientas del Club que aceptaron promociones.' : audiencia === 'cumpleaneras' ? 'Clientas del Club que cumplen años este mes.' : 'Clientas del Club sin cita atendida en los últimos 60 días.'}</p>}
+      {audiencia !== 'individual' && <p className="note">{audiencia === 'todas' ? 'Clientes del Club que aceptaron promociones.' : audiencia === 'cumpleaneras' ? 'Clientes del Club que cumplen años este mes.' : 'Clientes del Club sin cita atendida en los últimos 60 días.'}</p>}
       {audiencia === 'individual' && (
-        miembros.length === 0 ? <div className="card empty">Todavía ninguna clienta entró al Club.</div> : (
+        miembros.length === 0 ? <div className="card empty">Todavía ningún cliente entró al Club.</div> : (
           <div className="card list lista-elegir">
             {miembros.map((c) => {
               const on = elegidas.includes(c.id)

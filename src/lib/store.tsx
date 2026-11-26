@@ -90,13 +90,13 @@ function crearAcciones(get: () => DB, set: (db: DB) => void, enviar: (pasos: Pas
     guardarCita(d: NuevaCitaDatos): Resultado {
       const db = get()
       if (d.items.length === 0) return { ok: false, error: 'Elige al menos un tratamiento.' }
-      if (!d.clienta.nombre.trim()) return { ok: false, error: 'Escribe el nombre de la clienta.' }
+      if (!d.clienta.nombre.trim()) return { ok: false, error: 'Escribe el nombre del cliente.' }
       const dur = d.items.reduce((s, i) => s + i.duracionMin, 0)
       const fin = new Date(d.inicio.getTime() + dur * 60000)
       const choque = buscarChoque(db, d.inicio, fin, d.id)
       if (choque) {
         const otra = db.clientas.find((c) => c.id === choque.clientaId)
-        return { ok: false, error: `Ese horario choca con la cita de ${otra?.nombre ?? 'otra clienta'} a las ${hora(new Date(choque.inicio))}.` }
+        return { ok: false, error: `Ese horario choca con la cita de ${otra?.nombre ?? 'otro cliente'} a las ${hora(new Date(choque.inicio))}.` }
       }
 
       let clientas = db.clientas

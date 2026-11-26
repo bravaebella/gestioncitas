@@ -18,7 +18,7 @@ export function Hoy() {
   const activas = citas.filter((c) => c.estado === 'agendada' || c.estado === 'atendida')
   const minutos = activas.reduce((s, c) => s + (new Date(c.fin).getTime() - new Date(c.inicio).getTime()) / 60000, 0)
   const total = activas.reduce((s, c) => s + c.total, 0)
-  const nombre = (c: Cita) => db.clientas.find((x) => x.id === c.clientaId)?.nombre ?? 'Clienta'
+  const nombre = (c: Cita) => db.clientas.find((x) => x.id === c.clientaId)?.nombre ?? 'Cliente'
 
   const proxima = citas.find((c) => c.estado === 'agendada' && new Date(c.fin) > ahora)
 
@@ -95,7 +95,7 @@ export function Hoy() {
                   <span className="row-sub">Aviso de {min === 60 ? '1 hora' : '30 min'} · cita a las {hora(new Date(cita.inicio))}</span>
                 </span>
                 <EnlaceMensaje url={urlAviso(cita, min)} className="btn btn-primary" style={{ minHeight: 40 }}
-                  onEnviado={() => acc.marcarAviso(cita.id, min)} sinNumero={() => ui.avisar('Esta clienta no tiene número guardado.')}>
+                  onEnviado={() => acc.marcarAviso(cita.id, min)} sinNumero={() => ui.avisar('Este cliente no tiene número guardado.')}>
                   Enviar
                 </EnlaceMensaje>
               </div>

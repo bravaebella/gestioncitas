@@ -146,8 +146,8 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
     >
       {/* Clienta */}
       {!previa && (
-        <Segmented label="Clienta" value={modo} onChange={(m) => { setModo(m); setClientaId(undefined); setNombre(''); setTelefono('') }}
-          options={[{ value: 'existente', label: 'Ya es clienta' }, { value: 'nueva', label: 'Nueva' }]} />
+        <Segmented label="Cliente" value={modo} onChange={(m) => { setModo(m); setClientaId(undefined); setNombre(''); setTelefono('') }}
+          options={[{ value: 'existente', label: 'Ya es cliente' }, { value: 'nueva', label: 'Nuevo' }]} />
       )}
       {modo === 'existente' && clientaId ? (
         <div className="card row" style={{ borderRadius: 16 }}>
@@ -162,9 +162,9 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
         </div>
       ) : modo === 'existente' ? (
         <div className="field">
-          <input className="input" type="search" autoComplete="off" placeholder="Buscar por nombre o número" aria-label="Buscar clienta"
+          <input className="input" type="search" autoComplete="off" placeholder="Buscar por nombre o número" aria-label="Buscar cliente"
             value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-          <div className="card list lista-clientas" aria-label="Clientas guardadas">
+          <div className="card list lista-clientas" aria-label="Clientes guardados">
             {resultados.slice(0, 30).map((c) => (
               <button key={c.id} type="button" className="row" onClick={() => elegir(c)}>
                 <span className="inicial">{c.nombre.trim().charAt(0).toUpperCase()}</span>
@@ -176,7 +176,7 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
             ))}
             {resultados.length === 0 && (
               <button type="button" className="row" onClick={() => { setModo('nueva'); setNombre(buscar.trim()); setBuscar('') }}>
-                <span className="row-main"><span className="row-title">No está guardada</span><span className="row-sub">Toca para agregar «{buscar.trim()}» como nueva</span></span>
+                <span className="row-main"><span className="row-title">No está guardado</span><span className="row-sub">Toca para agregar «{buscar.trim()}» como nuevo</span></span>
                 <Icon name="plus" size={18} />
               </button>
             )}
@@ -198,7 +198,7 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
           </div>
           {repetida && (
             <div className="card row" style={{ borderRadius: 16 }}>
-              <span className="row-main"><span className="row-title">Ya está guardada: {repetida.nombre}</span><span className="row-sub">{repetida.telefono}</span></span>
+              <span className="row-main"><span className="row-title">Ya existe: {repetida.nombre}</span><span className="row-sub">{repetida.telefono}</span></span>
               <button type="button" className="btn btn-ghost" onClick={() => elegir(repetida)}>Usar esta</button>
             </div>
           )}

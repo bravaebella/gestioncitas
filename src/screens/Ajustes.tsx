@@ -45,7 +45,7 @@ export function Ajustes() {
 
       <CalendarioSuscrito />
 
-      <Seccion titulo="Recordatorios a la clienta"
+      <Seccion titulo="Recordatorios al cliente"
         nota="Cuando toca mandar un aviso, aparece en Hoy con el mensaje listo; lo envías con un toque.">
         <div className="card list">
           <div className="row">
@@ -134,7 +134,7 @@ export function Ajustes() {
         </div>
       </Seccion>
 
-      <Seccion titulo="Club de fidelización" nota="Las clientas escriben a este WhatsApp al tocar «Agendar mi cita» en su tarjeta.">
+      <Seccion titulo="Club de fidelización" nota="Los clientes escriben a este WhatsApp al tocar «Agendar mi cita» en su tarjeta.">
         <div className="field">
           <label className="label" htmlFor="a-club">Nombre del club</label>
           <input id="a-club" className="input" value={aj.nombreClub ?? ''} onChange={(e) => acc.guardarAjustes({ nombreClub: e.target.value })} />

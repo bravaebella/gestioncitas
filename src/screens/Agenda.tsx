@@ -17,7 +17,7 @@ export function Agenda({ diaInicial }: { diaInicial?: string }) {
   const [vista, setVista] = useState<'dia' | 'mes'>('dia')
   const [sel, setSel] = useState<Date>(() => (diaInicial ? desdeClave(diaInicial) : desdeClave(claveDia(new Date()))))
   const aj = db.ajustes
-  const nombre = (c: Cita) => db.clientas.find((x) => x.id === c.clientaId)?.nombre ?? 'Clienta'
+  const nombre = (c: Cita) => db.clientas.find((x) => x.id === c.clientaId)?.nombre ?? 'Cliente'
 
   const mover = (n: number) => {
     if (vista === 'dia') setSel(sumarDias(sel, n * 7))
@@ -118,7 +118,7 @@ function Linea({ dia, ahora }: { dia: Date; ahora: Date }) {
   const ui = useUI()
   const aj = db.ajustes
   const citas = citasDelDia(db, dia).filter((c) => c.estado !== 'cancelada')
-  const nombre = (c: Cita) => db.clientas.find((x) => x.id === c.clientaId)?.nombre ?? 'Clienta'
+  const nombre = (c: Cita) => db.clientas.find((x) => x.id === c.clientaId)?.nombre ?? 'Cliente'
 
   let desde = conHora(dia, aj.apertura)
   let hasta = conHora(dia, aj.cierre)

@@ -38,16 +38,16 @@ export function Clientas() {
 
   return (
     <main className="screen">
-      <Header title="Clientas" sub={`${db.clientas.length} ${db.clientas.length === 1 ? 'clienta' : 'clientas'}`} />
+      <Header title="Clientes" sub={`${db.clientas.length} ${db.clientas.length === 1 ? 'cliente' : 'clientes'}`} />
       <button type="button" className="btn btn-primary btn-block" onClick={() => ui.verClienta(null)}>
-        <Icon name="plus" size={17} /> Nueva clienta
+        <Icon name="plus" size={17} /> Nuevo cliente
       </button>
       {db.clientas.length > 0 && (
-        <input className="input" type="search" placeholder="Buscar por nombre o número" aria-label="Buscar clienta"
+        <input className="input" type="search" placeholder="Buscar por nombre o número" aria-label="Buscar cliente"
           value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       )}
       {db.clientas.length === 0 ? (
-        <div className="card empty">Aún no hay clientas. Agrega la primera o agéndale una cita con el botón +.</div>
+        <div className="card empty">Aún no hay clientes. Agrega el primero o agéndale una cita con el botón +.</div>
       ) : (
         <div className="card list">
           {filas.map(({ c, r }) => (
@@ -81,7 +81,7 @@ export function ClientaFicha({ id, onClose }: { id: string | null; onClose: () =
   if (editando) {
     return (
       <EditarClienta clienta={clienta} onClose={() => (clienta ? setEditando(false) : onClose())}
-        onGuardada={(nuevoId) => { if (!clienta) { ui.avisar('Clienta guardada'); ui.verClienta(nuevoId) } else setEditando(false) }} />
+        onGuardada={(nuevoId) => { if (!clienta) { ui.avisar('Cliente guardado'); ui.verClienta(nuevoId) } else setEditando(false) }} />
     )
   }
   const c = clienta!
@@ -92,7 +92,7 @@ export function ClientaFicha({ id, onClose }: { id: string | null; onClose: () =
     <Sheet title={c.nombre} onClose={onClose}
       footer={<button type="button" className="btn btn-primary btn-block" onClick={() => ui.nuevaCita({ clientaId: c.id })}><Icon name="plus" size={17} /> Agendar cita</button>}>
       <div className="grid-2">
-        <EnlaceMensaje url={chat} className="btn" sinNumero={() => ui.avisar('Esta clienta no tiene número guardado.')}>
+        <EnlaceMensaje url={chat} className="btn" sinNumero={() => ui.avisar('Este cliente no tiene número guardado.')}>
           <Icon name="chat" size={17} /> {aj.canal === 'sms' ? 'Mensaje' : 'WhatsApp'}
         </EnlaceMensaje>
         <button type="button" className="btn" onClick={() => setEditando(true)}>Editar datos</button>
@@ -160,7 +160,7 @@ function EditarClienta({ clienta, onClose, onGuardada }: { clienta?: Clienta; on
   }
 
   return (
-    <Sheet title={clienta ? 'Editar clienta' : 'Nueva clienta'} onClose={onClose}
+    <Sheet title={clienta ? 'Editar cliente' : 'Nuevo cliente'} onClose={onClose}
       footer={<button type="button" className="btn btn-primary btn-block" onClick={guardar}>Guardar</button>}>
       <div className="field">
         <label className="label" htmlFor="cl-nombre">Nombre</label>

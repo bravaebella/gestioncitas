@@ -21,7 +21,7 @@ export function CitaDetalle({ id, onClose }: { id: string; onClose: () => void }
   const avisos: MinutosAviso[] = [...(aj.aviso60 ? [60 as const] : []), ...(aj.aviso30 ? [30 as const] : [])]
 
   const url = (texto: string) => enlaceMensaje(clienta.telefono, texto, aj)
-  const sinNumero = () => ui.avisar('Esta clienta no tiene número guardado.')
+  const sinNumero = () => ui.avisar('Este cliente no tiene número guardado.')
 
   const estado = (e: EstadoCita) => {
     const r = acc.cambiarEstado(cita.id, e)

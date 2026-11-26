@@ -43,7 +43,7 @@ export async function subirDatosLocales(v: DB, avance: (texto: string) => void):
   })
   if (filasT.length) await ejecutar({ t: 'upsert', tabla: 'tratamientos', filas: filasT })
 
-  avance('Subiendo clientas…')
+  avance('Subiendo clientes…')
   const clientas = v.clientas.map((c) => ({ ...c, id: id(c.id) }))
   for (let i = 0; i < clientas.length; i += 200) {
     await ejecutar({ t: 'upsert', tabla: 'clientas', filas: clientas.slice(i, i + 200).map(filaClienta) })
