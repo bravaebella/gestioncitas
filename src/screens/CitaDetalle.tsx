@@ -39,6 +39,9 @@ export function CitaDetalle({ id, onClose }: { id: string; onClose: () => void }
         <span className="sub">{ETIQUETA_TIPO[cita.tipo]}{clienta.telefono ? ` · ${clienta.telefono}` : ''}</span>
         {cita.notas && <span style={{ fontSize: 15.5, marginTop: 4 }}>{cita.notas}</span>}
       </div>
+      <button type="button" className="btn btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => ui.verClienta(clienta.id)}>
+        <Icon name="user" size={17} /> Ver ficha de {clienta.nombre.trim().split(/\s+/)[0]}
+      </button>
 
       <div className="card list">
         {cita.items.map((i) => (

@@ -20,8 +20,11 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
   const { db, acc } = useStore()
   const ahora = useAhora()
   const previa = inicial.citaId ? db.citas.find((c) => c.id === inicial.citaId) : undefined
-  const clientaPrevia = previa ? db.clientas.find((c) => c.id === previa.clientaId) : undefined
+  const idInicial = previa?.clientaId ?? inicial.clientaId
+  const clientaPrevia = idInicial ? db.clientas.find((c) => c.id === idInicial) : undefined
 
+  const [modo, setModo] = useState<'existente' | 'nueva'>(clientaPrevia || db.clientas.length > 0 ? 'existente' : 'nueva')
+  const [buscar, setBuscar] = useState('')
   const [clientaId, setClientaId] = useState<string | undefined>(clientaPrevia?.id)
   const [nombre, setNombre] = useState(clientaPrevia?.nombre ?? '')
   const [telefono, setTelefono] = useState(clientaPrevia?.telefono ?? '')
@@ -45,14 +48,32 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
   const inicioFinal = horaManual ? conHora(dia, horaManual) : inicio
   const inicioValido = !!inicioFinal && (!!horaManual || libres.some((l) => l.inicio.getTime() === inicioFinal.getTime()))
 
-  const coincidencias = useMemo(() => {
-    const q = nombre.trim().toLowerCase()
-    if (clientaId || q.length < 1) return []
+  // Última visita de cada clienta, para mostrar primero a las de siempre.
+  const ultima = useMemo(() => {
+    const m = new Map<string, string>()
+    const ya = new Date().toISOString()
+    for (const c of db.citas) if (c.estado !== 'cancelada' && c.inicio <= ya && (m.get(c.clientaId) ?? '') < c.inicio) m.set(c.clientaId, c.inicio)
+    return m
+  }, [db.citas])
+
+  const resultados = useMemo(() => {
+    const q = buscar.trim().toLowerCase()
     const qd = q.replace(/\D/g, '')
-    return db.clientas
-      .filter((c) => c.nombre.toLowerCase().includes(q) || (qd.length >= 3 && c.telefono.replace(/\D/g, '').includes(qd)))
-      .slice(0, 4)
-  }, [db.clientas, nombre, clientaId])
+    const lista = db.clientas.filter((c) => !q || c.nombre.toLowerCase().includes(q) || (qd.length >= 3 && c.telefono.replace(/\D/g, '').includes(qd)))
+    return q ? lista.sort((a, b) => a.nombre.localeCompare(b.nombre)) : lista.sort((a, b) => (ultima.get(b.id) ?? '').localeCompare(ultima.get(a.id) ?? ''))
+  }, [db.clientas, buscar, ultima])
+
+  // Al crear una nueva: ¿ya existe con ese número o nombre?
+  const repetida = useMemo(() => {
+    if (modo !== 'nueva') return undefined
+    const d = telefono.replace(/\D/g, '')
+    const n = nombre.trim().toLowerCase()
+    return db.clientas.find((c) => (d.length >= 7 && c.telefono.replace(/\D/g, '').endsWith(d.slice(-8))) || (n.length > 3 && c.nombre.trim().toLowerCase() === n))
+  }, [modo, telefono, nombre, db.clientas])
+
+  const elegir = (c: { id: string; nombre: string; telefono: string }) => {
+    setModo('existente'); setClientaId(c.id); setNombre(c.nombre); setTelefono(c.telefono); setBuscar('')
+  }
 
   const dias = useMemo(() => {
     const base = desdeClave(claveDia(ahora))
@@ -82,7 +103,7 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
     if (!inicioFinal) return setError('Elige una hora.')
     const r = acc.guardarCita({
       id: previa?.id,
-      clienta: { id: clientaId, nombre, telefono },
+      clienta: { id: modo === 'existente' ? clientaId : undefined, nombre, telefono },
       tipo,
       inicio: inicioFinal,
       items: elegidos,
@@ -117,15 +138,20 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
             <div className="total">{dinero(total, moneda)}</div>
             <div className="note">{resumen}</div>
           </div>
-          <button type="button" className="btn btn-primary" disabled={!elegidos.length || !inicioValido || !nombre.trim()} onClick={guardar}>
+          <button type="button" className="btn btn-primary" disabled={!elegidos.length || !inicioValido || !nombre.trim() || (modo === 'existente' && !clientaId)} onClick={guardar}>
             {previa ? 'Guardar cambios' : 'Agendar'}
           </button>
         </>
       }
     >
       {/* Clienta */}
-      {clientaId ? (
+      {!previa && (
+        <Segmented label="Clienta" value={modo} onChange={(m) => { setModo(m); setClientaId(undefined); setNombre(''); setTelefono('') }}
+          options={[{ value: 'existente', label: 'Ya es clienta' }, { value: 'nueva', label: 'Nueva' }]} />
+      )}
+      {modo === 'existente' && clientaId ? (
         <div className="card row" style={{ borderRadius: 16 }}>
+          <span className="inicial" data-club>{nombre.trim().charAt(0).toUpperCase()}</span>
           <div className="row-main">
             <span className="row-title">{nombre}</span>
             <span className="row-sub">{telefono || 'Sin teléfono'}</span>
@@ -134,30 +160,49 @@ export function CitaForm({ inicial, onClose, onGuardada }: {
             Cambiar
           </button>
         </div>
+      ) : modo === 'existente' ? (
+        <div className="field">
+          <input className="input" type="search" autoComplete="off" placeholder="Buscar por nombre o número" aria-label="Buscar clienta"
+            value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+          <div className="card list lista-clientas" aria-label="Clientas guardadas">
+            {resultados.slice(0, 30).map((c) => (
+              <button key={c.id} type="button" className="row" onClick={() => elegir(c)}>
+                <span className="inicial">{c.nombre.trim().charAt(0).toUpperCase()}</span>
+                <span className="row-main">
+                  <span className="row-title">{c.nombre}</span>
+                  <span className="row-sub">{[c.telefono, ultima.get(c.id) && `última vez ${new Date(ultima.get(c.id)!).toLocaleDateString('es-NI', { day: 'numeric', month: 'short' })}`].filter(Boolean).join(' · ') || 'Sin teléfono'}</span>
+                </span>
+              </button>
+            ))}
+            {resultados.length === 0 && (
+              <button type="button" className="row" onClick={() => { setModo('nueva'); setNombre(buscar.trim()); setBuscar('') }}>
+                <span className="row-main"><span className="row-title">No está guardada</span><span className="row-sub">Toca para agregar «{buscar.trim()}» como nueva</span></span>
+                <Icon name="plus" size={18} />
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
-        <div className="grid-2">
-          <div className="field">
-            <label className="label" htmlFor="f-nombre">Clienta</label>
-            <input id="f-nombre" className="input" autoComplete="off" placeholder="Nombre" value={nombre}
-              onChange={(e) => setNombre(e.target.value)} />
+        <>
+          <div className="grid-2">
+            <div className="field">
+              <label className="label" htmlFor="f-nombre">Nombre</label>
+              <input id="f-nombre" className="input" autoComplete="off" placeholder="Nombre" value={nombre}
+                onChange={(e) => setNombre(e.target.value)} />
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="f-tel">WhatsApp</label>
+              <input id="f-tel" className="input" type="tel" inputMode="tel" placeholder="Número" value={telefono}
+                onChange={(e) => setTelefono(e.target.value)} />
+            </div>
           </div>
-          <div className="field">
-            <label className="label" htmlFor="f-tel">WhatsApp</label>
-            <input id="f-tel" className="input" type="tel" inputMode="tel" placeholder="Número" value={telefono}
-              onChange={(e) => setTelefono(e.target.value)} />
-          </div>
-        </div>
-      )}
-      {coincidencias.length > 0 && (
-        <div className="card list" aria-label="Clientas guardadas">
-          {coincidencias.map((c) => (
-            <button key={c.id} type="button" className="row" style={{ minHeight: 46 }}
-              onClick={() => { setClientaId(c.id); setNombre(c.nombre); setTelefono(c.telefono) }}>
-              <span className="row-main"><span className="row-title">{c.nombre}</span><span className="row-sub">{c.telefono}</span></span>
-              <span className="label">Elegir</span>
-            </button>
-          ))}
-        </div>
+          {repetida && (
+            <div className="card row" style={{ borderRadius: 16 }}>
+              <span className="row-main"><span className="row-title">Ya está guardada: {repetida.nombre}</span><span className="row-sub">{repetida.telefono}</span></span>
+              <button type="button" className="btn btn-ghost" onClick={() => elegir(repetida)}>Usar esta</button>
+            </div>
+          )}
+        </>
       )}
 
       <Segmented label="Servicio" value={tipo} options={TIPOS} onChange={cambiarTipo} />

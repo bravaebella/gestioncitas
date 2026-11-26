@@ -164,9 +164,20 @@ function crearAcciones(get: () => DB, set: (db: DB) => void, enviar: (pasos: Pas
       enviar([pasoAviso(nueva, min)])
     },
 
-    guardarClienta(c: Clienta) {
-      actualizar((db) => ({ ...db, clientas: db.clientas.map((x) => (x.id === c.id ? c : x)) }))
-      enviar([{ t: 'upsert', tabla: 'clientas', filas: [filaClienta(c)] }])
+    /** Crea o actualiza una clienta. Devuelve su id. */
+    guardarClienta(c: Omit<Clienta, 'id' | 'creadoEn'> & { id?: string; creadoEn?: string }): string {
+      const existe = c.id ? get().clientas.find((x) => x.id === c.id) : undefined
+      const final: Clienta = {
+        ...existe, ...c,
+        id: c.id ?? uid(),
+        nombre: c.nombre.trim(),
+        telefono: c.telefono.trim(),
+        notas: c.notas.trim(),
+        creadoEn: existe?.creadoEn ?? c.creadoEn ?? new Date().toISOString(),
+      }
+      actualizar((db) => ({ ...db, clientas: existe ? db.clientas.map((x) => (x.id === final.id ? final : x)) : [...db.clientas, final] }))
+      enviar([{ t: 'upsert', tabla: 'clientas', filas: [filaClienta(final)] }])
+      return final.id
     },
 
     guardarTratamiento(t: Tratamiento) {

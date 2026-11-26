@@ -18,6 +18,7 @@ const PATHS: Record<string, ReactNode> = {
   gear: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   play: <path d="M8 5v14l11-7z" />,
+  user: <><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" /></>,
   more: <><circle cx="5.5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="18.5" cy="12" r="1.3" /></>,
   gift: <><rect x="4" y="9" width="16" height="11" rx="2" /><path d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 1 6-1.5S14 5 12 9" /></>,
 }
@@ -127,11 +128,15 @@ export interface AbrirNuevaCita {
   fecha?: Date
   inicio?: Date
   citaId?: string
+  /** Agendar para una clienta ya guardada (desde su ficha). */
+  clientaId?: string
 }
 
 export interface UI {
   nuevaCita: (o?: AbrirNuevaCita) => void
   verCita: (id: string) => void
+  /** Abre la ficha de una clienta (o una ficha nueva si no hay id). */
+  verClienta: (id: string | null) => void
   avisar: (texto: string) => void
 }
 
