@@ -33,7 +33,15 @@ export function PortafolioPublico() {
   const [filtro, setFiltro] = useState<Filtro>('todo')
   const [abierta, setAbierta] = useState<number | null>(null)
 
-  useEffect(() => { cargar().then(setDatos).catch(() => setError(true)) }, [])
+  useEffect(() => {
+    cargar().then((d) => {
+      setDatos(d)
+      // link directo a una foto (?foto=id): se abre en grande
+      const id = new URLSearchParams(location.search).get('foto')
+      const i = id ? d.obras.findIndex((o) => o.id === id) : -1
+      if (i >= 0) setAbierta(i)
+    }).catch(() => setError(true))
+  }, [])
 
   const obras = useMemo(() => (datos?.obras ?? []).filter((o) => filtro === 'todo' || (filtro === 'video' ? o.medio === 'video' : o.tipo === filtro)), [datos, filtro])
   const cuenta = (f: Filtro) => (datos?.obras ?? []).filter((o) => f === 'todo' || (f === 'video' ? o.medio === 'video' : o.tipo === f)).length

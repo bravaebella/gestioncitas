@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { Header, Icon, Segmented, Sheet, Switch, useUI } from '../components/ui'
 import { urlApp } from '../lib/supabase'
@@ -147,16 +147,29 @@ function Visor({ id, onClose }: { id: string; onClose: () => void }) {
   const ui = useUI()
   const obra = db.portafolio.find((o) => o.id === id)
   const url = useArchivo(obra?.ruta ?? null)
+  const [archivo, setArchivo] = useState<File | null>(null)
+  useEffect(() => {
+    if (!obra) return
+    let vivo = true
+    descargarArchivo(obra.ruta).then((blob) => {
+      if (!vivo || !blob) return
+      const ext = obra.medio === 'video' ? (blob.type.split('/')[1]?.replace('quicktime', 'mov') || 'mp4') : 'jpg'
+      setArchivo(new File([blob], `${(obra.titulo || 'trabajo').replace(/[^\w\- ]/g, '')}.${ext}`, { type: blob.type || (obra.medio === 'video' ? 'video/mp4' : 'image/jpeg') }))
+    })
+    return () => { vivo = false }
+  }, [obra?.ruta]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!obra) return null
 
   const compartir = async () => {
+    if (!archivo) return
+    const nombre = obra.titulo || (obra.tipo === 'manicura' ? 'Manicura' : 'Pedicura')
+    const link = obra.visible !== false ? `${urlPortafolio()}?foto=${obra.id}` : urlPortafolio()
+    const texto = `💅 ${nombre} · ${db.ajustes.nombreEstudio}\nMira más trabajos y agenda tu cita aquí:\n${link}`
     try {
-      const blob = await descargarArchivo(obra.ruta)
-      if (!blob) return
-      const ext = obra.medio === 'video' ? (blob.type.split('/')[1] || 'mp4') : 'jpg'
-      const file = new File([blob], `${obra.titulo || 'trabajo'}.${ext}`, { type: blob.type })
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: obra.titulo || db.ajustes.nombreEstudio })
+      if (navigator.canShare?.({ files: [archivo], text: texto })) {
+        await navigator.share({ files: [archivo], text: texto })
+      } else if (navigator.canShare?.({ files: [archivo] })) {
+        await navigator.share({ files: [archivo] })
       } else {
         ui.avisar('Este navegador no permite compartir archivos.')
       }
@@ -179,7 +192,7 @@ function Visor({ id, onClose }: { id: string; onClose: () => void }) {
         <Switch label="Mostrar en el link para clientes" checked={obra.visible !== false} onChange={(v) => acc.mostrarObra(obra.id, v)} />
       </div>
       <div className="grid-2">
-        <button type="button" className="btn" onClick={compartir}><Icon name="share" size={17} /> Compartir</button>
+        <button type="button" className="btn" disabled={!archivo} onClick={compartir}><Icon name="share" size={17} /> {archivo ? 'Compartir' : 'Preparando…'}</button>
         <ConfirmButton onConfirm={() => { acc.borrarObra(id); onClose(); ui.avisar('Trabajo borrado') }}>
           <Icon name="trash" size={17} /> Borrar
         </ConfirmButton>
