@@ -68,6 +68,8 @@ export interface Obra {
   medio: 'foto' | 'video'
   /** Ruta del archivo en el bucket `brava-portafolio`. */
   ruta: string
+  /** Se muestra en el portafolio público (link para clientas). */
+  visible?: boolean
   creadoEn: string
 }
 

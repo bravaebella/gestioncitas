@@ -884,3 +884,6 @@ select cron.schedule('brava-recordatorios', '*/5 * * * *', 'select brava.recorda
 -- ============================================================
 alter table brava.programas_fidelidad add column if not exists servicio text not null default 'todos'
   check (servicio in ('todos', 'manicura', 'pedicura'));
+
+-- Portafolio público (función Edge brava-portafolio): solo lectura de lo visible.
+grant select on brava.portafolio, brava.ajustes to service_role;

@@ -221,6 +221,12 @@ function crearAcciones(get: () => DB, set: (db: DB) => void, enviar: (pasos: Pas
       actualizar((db) => ({ ...db, portafolio: [obra, ...db.portafolio] }))
     },
 
+    /** Muestra u oculta un trabajo en el portafolio público. */
+    mostrarObra(id: string, visible: boolean) {
+      actualizar((db) => ({ ...db, portafolio: db.portafolio.map((o) => (o.id === id ? { ...o, visible } : o)) }))
+      enviar([{ t: 'update', tabla: 'portafolio', valores: { visible }, donde: { id } }])
+    },
+
     borrarObra(id: string) {
       const obra = get().portafolio.find((o) => o.id === id)
       if (!obra) return

@@ -612,3 +612,8 @@ textarea.input { height: auto; min-height: 64px; padding: 10px 12px; resize: ver
 }
 .ficha-datos b { font-size: 17px; font-weight: 600; white-space: nowrap; }
 .ficha-datos span { font-size: 13.5px; color: var(--muted); }
+
+/* ——— Portafolio: link para clientes ——— */
+.compartir-portafolio { display: flex; flex-direction: column; gap: 10px; }
+.tile[data-oculto] img, .tile[data-oculto] video { opacity: 0.4; }
+.badge-oculto { left: 6px; right: auto; }

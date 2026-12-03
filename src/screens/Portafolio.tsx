@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ConfirmButton } from '../components/ConfirmButton'
-import { Header, Icon, Segmented, Sheet, useUI } from '../components/ui'
+import { Header, Icon, Segmented, Sheet, Switch, useUI } from '../components/ui'
+import { urlApp } from '../lib/supabase'
 import { fechaLarga, mayus } from '../lib/format'
 import { prepararFoto, useArchivo } from '../lib/media'
 import { descargarArchivo } from '../lib/remoto'
@@ -32,6 +33,8 @@ export function Portafolio() {
       <input ref={input} className="hidden-input" type="file" accept="image/*,video/*" multiple tabIndex={-1} aria-hidden="true"
         onChange={(e) => { const f = Array.from(e.target.files ?? []); if (f.length) setSubiendo(f); e.target.value = '' }} />
 
+      <CompartirPortafolio total={db.portafolio.filter((o) => o.visible !== false).length} />
+
       <div className="chips" role="group" aria-label="Filtrar">
         {filtros.map((f) => (
           <button key={f.id} type="button" className="chip" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
@@ -46,7 +49,7 @@ export function Portafolio() {
         </div>
       ) : (
         <div className="card empty">
-          <span>{db.portafolio.length ? 'No hay trabajos con este filtro.' : 'Sube fotos y videos de tus trabajos para mostrarlos a tus clientas.'}</span>
+          <span>{db.portafolio.length ? 'No hay trabajos con este filtro.' : 'Sube fotos y videos de tus trabajos para mostrarlos a tus clientes.'}</span>
           {!db.portafolio.length && <button type="button" className="btn btn-primary" onClick={() => input.current?.click()}>Subir el primero</button>}
         </div>
       )}
@@ -57,14 +60,43 @@ export function Portafolio() {
   )
 }
 
+export const urlPortafolio = () => new URL('portafolio/', urlApp()).toString()
+
+/** Link público del portafolio: se manda por WhatsApp (eliges el chat) o se copia. */
+function CompartirPortafolio({ total }: { total: number }) {
+  const ui = useUI()
+  const texto = `✨ Mira mis trabajos 💅\nAquí está mi portafolio de uñas, con fotos y videos:\n${urlPortafolio()}\n\nSi te gusta alguno, agenda tu cita por aquí mismo 💖`
+  const movil = /iphone|ipad|ipod|android/i.test(navigator.userAgent)
+  const url = movil ? `whatsapp://send?text=${encodeURIComponent(texto)}` : `https://wa.me/?text=${encodeURIComponent(texto)}`
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(urlPortafolio()); ui.avisar('Link copiado') } catch { ui.avisar('No se pudo copiar') }
+  }
+  return (
+    <div className="card card-pad compartir-portafolio">
+      <div className="row-main">
+        <span className="row-title">Link para tus clientes</span>
+        <span className="row-sub">{total ? `${total} ${total === 1 ? 'trabajo visible' : 'trabajos visibles'} · se actualiza solo` : 'Sube trabajos para que aparezcan en el link'}</span>
+      </div>
+      <div className="grid-2">
+        <a className="btn btn-primary" href={url} target={url.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
+          <Icon name="chat" size={17} /> WhatsApp
+        </a>
+        <button type="button" className="btn" onClick={copiar}>Copiar link</button>
+      </div>
+    </div>
+  )
+}
+
 function Mosaico({ obra, onClick }: { obra: Obra; onClick: () => void }) {
   const url = useArchivo(obra.ruta)
+  const oculto = obra.visible === false
   return (
-    <button type="button" className="tile" onClick={onClick} aria-label={`${obra.titulo || 'Trabajo'}, ${obra.medio}`}>
+    <button type="button" className="tile" data-oculto={oculto || undefined} onClick={onClick} aria-label={`${obra.titulo || 'Trabajo'}, ${obra.medio}${oculto ? ', oculto del link' : ''}`}>
       {url && (obra.medio === 'video'
         ? <video src={url + '#t=0.1'} muted playsInline preload="metadata" />
         : <img src={url} alt="" loading="lazy" />)}
       {obra.medio === 'video' && <span className="badge">Video</span>}
+      {oculto && <span className="badge badge-oculto">Oculto</span>}
     </button>
   )
 }
@@ -139,6 +171,13 @@ function Visor({ id, onClose }: { id: string; onClose: () => void }) {
         ? <video className="viewer-media" src={url} controls playsInline />
         : <img className="viewer-media" src={url} alt={obra.titulo || 'Trabajo del portafolio'} />)}
       <p className="sub">{obra.tipo === 'manicura' ? 'Manicura' : 'Pedicura'} · {mayus(fechaLarga(new Date(obra.creadoEn)))}</p>
+      <div className="card row">
+        <span className="row-main">
+          <span className="row-title">Mostrar en el link para clientes</span>
+          <span className="row-sub">{obra.visible !== false ? 'Se ve en tu portafolio público' : 'Oculto: solo lo ves tú'}</span>
+        </span>
+        <Switch label="Mostrar en el link para clientes" checked={obra.visible !== false} onChange={(v) => acc.mostrarObra(obra.id, v)} />
+      </div>
       <div className="grid-2">
         <button type="button" className="btn" onClick={compartir}><Icon name="share" size={17} /> Compartir</button>
         <ConfirmButton onConfirm={() => { acc.borrarObra(id); onClose(); ui.avisar('Trabajo borrado') }}>
