@@ -111,8 +111,29 @@ function Visor({ obras, i, datos, onCambiar, onCerrar }: { obras: ObraPublica[];
     document.body.style.overflow = 'hidden'
     return () => { window.removeEventListener('keydown', tecla); document.body.style.overflow = '' }
   })
-  const fecha = new Date(o.fecha).toLocaleDateString('es-NI', { day: 'numeric', month: 'long' })
-  const quiero = whatsapp(datos, `Hola 💅 Vi su portafolio y me encantó este diseño de ${ETIQUETA[o.tipo].toLowerCase()}${o.titulo ? ` («${o.titulo}»)` : ''} del ${fecha}. Quiero agendar una cita para hacérmelo.`)
+  const link = `${location.origin}${location.pathname}?foto=${o.id}`
+  const quiero = whatsapp(datos, `Hola 💅 Vi su portafolio y me encantó este diseño de ${ETIQUETA[o.tipo].toLowerCase()}${o.titulo ? ` («${o.titulo}»)` : ''}. Quiero agendar una cita para hacérmelo.\n\nEs este: ${link}`)
+
+  // La foto se prepara al abrirla: el teléfono solo deja compartir justo después del toque.
+  const [archivo, setArchivo] = useState<File | null>(null)
+  useEffect(() => {
+    setArchivo(null)
+    if (!('canShare' in navigator)) return
+    let vivo = true
+    fetch(o.url).then((r) => r.blob()).then((b) => {
+      const f = new File([b], `diseno.${o.medio === 'video' ? (b.type.split('/')[1]?.replace('quicktime', 'mov') || 'mp4') : 'jpg'}`, { type: b.type || 'image/jpeg' })
+      if (vivo && navigator.canShare?.({ files: [f] })) setArchivo(f)
+    }).catch(() => {})
+    return () => { vivo = false }
+  }, [o.id, o.url, o.medio])
+  const enviarFoto = async () => {
+    if (!archivo) return
+    const texto = `Hola 💅 Quiero este diseño. Es este: ${link}`
+    try {
+      if (navigator.canShare?.({ files: [archivo], text: texto })) await navigator.share({ files: [archivo], text: texto })
+      else await navigator.share({ files: [archivo] })
+    } catch { /* cancelado */ }
+  }
   return (
     <div className="p-visor" role="dialog" aria-modal="true" aria-label={o.titulo || ETIQUETA[o.tipo]}
       onTouchStart={(e) => { toque.current = e.touches[0].clientX }}
@@ -135,11 +156,19 @@ function Visor({ obras, i, datos, onCambiar, onCerrar }: { obras: ObraPublica[];
         </>
       )}
       <div className="p-info">
-        <div>
+        <div className="p-titulo-obra">
           <b>{o.titulo || ETIQUETA[o.tipo]}</b>
           <span>{ETIQUETA[o.tipo]} · {i + 1} de {obras.length}</span>
         </div>
-        {quiero && <a className="p-btn" href={quiero} target={quiero.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">Quiero este diseño</a>}
+        <div className="p-acciones">
+          {archivo && (
+            <button type="button" className="p-btn-foto" onClick={enviarFoto} aria-label="Enviar la foto por WhatsApp u otra app">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
+              <span>Foto</span>
+            </button>
+          )}
+          {quiero && <a className="p-btn" href={quiero} target={quiero.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">Quiero este diseño</a>}
+        </div>
       </div>
     </div>
   )

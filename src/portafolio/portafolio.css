@@ -67,7 +67,14 @@ button { font: inherit; color: inherit; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px); border-top: 1px solid var(--linea); background: var(--sup);
 }
-.p-info > div { display: flex; flex-direction: column; min-width: 0; }
+.p-info { flex-wrap: wrap; }
+.p-info > .p-titulo-obra { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; }
 .p-info b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-info span { font-size: 14px; color: var(--suave); }
 .p-info .p-btn { min-height: 46px; padding: 0 18px; font-size: 15.5px; }
+.p-acciones { display: flex; gap: 8px; align-items: center; flex: 1 1 100%; }
+.p-acciones .p-btn { flex: 1; }
+.p-btn-foto {
+  min-height: 46px; padding: 0 14px; border-radius: 23px; border: 1px solid var(--oro); background: transparent; color: var(--oro-claro);
+  display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; cursor: pointer;
+}
