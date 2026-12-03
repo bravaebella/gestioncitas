@@ -887,3 +887,7 @@ alter table brava.programas_fidelidad add column if not exists servicio text not
 
 -- Portafolio público (función Edge brava-portafolio): solo lectura de lo visible.
 grant select on brava.portafolio, brava.ajustes to service_role;
+
+-- Marca de agua (migraciones brava_portafolio_marca_agua y brava_portafolio_una_version_marcada):
+-- una sola versión por foto, guardada ya con la marca; «marcada» indica si ya la tiene.
+alter table brava.portafolio add column if not exists marcada boolean not null default false;

@@ -78,3 +78,8 @@ button { font: inherit; color: inherit; }
   min-height: 46px; padding: 0 14px; border-radius: 23px; border: 1px solid var(--oro); background: transparent; color: var(--oro-claro);
   display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; cursor: pointer;
 }
+/* Proteger un poco: sin "mantener presionado → guardar" ni arrastrar */
+.p-galeria img, .p-galeria video, .p-medio img, .p-medio video { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.p-medio { position: relative; }
+.p-marca { position: absolute; left: 50%; top: 50%; width: 26%; transform: translate(-50%, -50%); opacity: 0.6; pointer-events: none; filter: drop-shadow(0 1px 4px rgba(0,0,0,.6)); }
+.p-marca-grande { width: 22%; }

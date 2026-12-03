@@ -221,6 +221,17 @@ function crearAcciones(get: () => DB, set: (db: DB) => void, enviar: (pasos: Pas
       actualizar((db) => ({ ...db, portafolio: [obra, ...db.portafolio] }))
     },
 
+    /** Reemplaza la foto por su versión con marca de agua (no se guarda la original). */
+    async marcarObra(id: string, conMarca: Blob) {
+      const obra = get().portafolio.find((o) => o.id === id)
+      if (!obra) return
+      const nueva = `${id}-m${Date.now()}.jpg`
+      await subirArchivo(nueva, conMarca)
+      await ejecutar({ t: 'update', tabla: 'portafolio', valores: { ruta: nueva, marcada: true }, donde: { id } })
+      actualizar((db) => ({ ...db, portafolio: db.portafolio.map((o) => (o.id === id ? { ...o, ruta: nueva, marcada: true } : o)) }))
+      enviar([{ t: 'storage-delete', rutas: [obra.ruta] }])
+    },
+
     /** Muestra u oculta un trabajo en el portafolio público. */
     mostrarObra(id: string, visible: boolean) {
       actualizar((db) => ({ ...db, portafolio: db.portafolio.map((o) => (o.id === id ? { ...o, visible } : o)) }))

@@ -101,7 +101,7 @@ const aGasto = (r: Fila): Gasto => ({
 
 const aObra = (r: Fila): Obra => ({
   id: String(r.id), titulo: String(r.titulo ?? ''), tipo: r.tipo as Obra['tipo'], medio: r.medio as Obra['medio'],
-  ruta: String(r.ruta), visible: r.visible !== false, creadoEn: iso(r.creado_en),
+  ruta: String(r.ruta), visible: r.visible !== false, marcada: r.marcada === true, creadoEn: iso(r.creado_en),
 })
 
 const aAjustes = (r: Fila): Ajustes => ({
@@ -124,7 +124,7 @@ export const filaGasto = (g: Gasto) => ({
   id: g.id, fecha: g.fecha, clase: g.clase, categoria: g.categoria, descripcion: g.descripcion, monto: g.monto, creado_en: g.creadoEn,
 })
 
-export const filaObra = (o: Obra) => ({ id: o.id, titulo: o.titulo, tipo: o.tipo, medio: o.medio, ruta: o.ruta, visible: o.visible !== false, creado_en: o.creadoEn })
+export const filaObra = (o: Obra) => ({ id: o.id, titulo: o.titulo, tipo: o.tipo, medio: o.medio, ruta: o.ruta, visible: o.visible !== false, marcada: o.marcada === true, creado_en: o.creadoEn })
 
 export function filaAjustes(a: Partial<Ajustes>): Fila {
   const m: Record<keyof Ajustes, string> = {

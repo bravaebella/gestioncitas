@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { Header, Icon, Segmented, Sheet, Switch, useUI } from '../components/ui'
 import { urlApp } from '../lib/supabase'
+import { EditorMarca } from '../components/EditorMarca'
+import { MARCA_INICIAL, marcarFoto, type PosMarca } from '../lib/marca'
 import { fechaLarga, mayus } from '../lib/format'
 import { prepararFoto, useArchivo } from '../lib/media'
 import { descargarArchivo } from '../lib/remoto'
@@ -109,6 +111,15 @@ function Subir({ archivos, onClose }: { archivos: File[]; onClose: () => void })
   const [guardando, setGuardando] = useState(false)
   const fotos = archivos.filter((f) => f.type.startsWith('image/')).length
   const videos = archivos.filter((f) => f.type.startsWith('video/')).length
+  const soloFotos = useMemo(() => archivos.filter((f) => f.type.startsWith('image/')), [archivos])
+  const [vistas, setVistas] = useState<string[]>([])
+  useEffect(() => {
+    const u = soloFotos.map((f) => URL.createObjectURL(f))
+    setVistas(u)
+    return () => u.forEach((x) => URL.revokeObjectURL(x))
+  }, [soloFotos])
+  const [marcas, setMarcas] = useState<PosMarca[]>(() => soloFotos.map(() => ({ ...MARCA_INICIAL })))
+  const [actual, setActual] = useState(0)
 
   const guardar = async () => {
     setGuardando(true)
@@ -116,7 +127,12 @@ function Subir({ archivos, onClose }: { archivos: File[]; onClose: () => void })
       for (const f of archivos) {
         const medio = f.type.startsWith('video/') ? 'video' : 'foto'
         const blob = medio === 'foto' ? await prepararFoto(f) : f
-        await acc.agregarObra({ titulo: titulo.trim(), tipo, medio }, blob)
+        const i = soloFotos.indexOf(f)
+        if (medio === 'foto') {
+          await acc.agregarObra({ titulo: titulo.trim(), tipo, medio, marcada: true }, await marcarFoto(blob, marcas[Math.max(0, i)]))
+        } else {
+          await acc.agregarObra({ titulo: titulo.trim(), tipo, medio }, blob)
+        }
       }
       ui.avisar(archivos.length === 1 ? 'Trabajo agregado' : `${archivos.length} trabajos agregados`)
       onClose()
@@ -138,6 +154,22 @@ function Subir({ archivos, onClose }: { archivos: File[]; onClose: () => void })
       </div>
       <Segmented label="Tipo" value={tipo} onChange={setTipo}
         options={[{ value: 'manicura', label: 'Manicura' }, { value: 'pedicura', label: 'Pedicura' }]} />
+      {fotos > 0 && (
+        <>
+          <span className="label">Marca de agua</span>
+          {fotos > 1 && (
+            <div className="marca-nav">
+              <button type="button" className="icon-btn" aria-label="Foto anterior" disabled={actual === 0} onClick={() => setActual(actual - 1)}><Icon name="back" size={18} /></button>
+              <span>Foto {actual + 1} de {fotos}</span>
+              <button type="button" className="icon-btn" aria-label="Foto siguiente" disabled={actual === fotos - 1} onClick={() => setActual(actual + 1)}><Icon name="next" size={18} /></button>
+            </div>
+          )}
+          {vistas[actual] && (
+            <EditorMarca key={actual} src={vistas[actual]} pos={marcas[actual]}
+              onCambio={(p) => setMarcas((m) => m.map((x, i) => (i === actual ? p : x)))} />
+          )}
+        </>
+      )}
     </Sheet>
   )
 }
@@ -148,6 +180,7 @@ function Visor({ id, onClose }: { id: string; onClose: () => void }) {
   const obra = db.portafolio.find((o) => o.id === id)
   const url = useArchivo(obra?.ruta ?? null)
   const [archivo, setArchivo] = useState<File | null>(null)
+  const [marcando, setMarcando] = useState(false)
   useEffect(() => {
     if (!obra) return
     let vivo = true
@@ -161,15 +194,16 @@ function Visor({ id, onClose }: { id: string; onClose: () => void }) {
   if (!obra) return null
 
   const compartir = async () => {
-    if (!archivo) return
+    const archivoCompartir = archivo
+    if (!archivoCompartir) return
     const nombre = obra.titulo || (obra.tipo === 'manicura' ? 'Manicura' : 'Pedicura')
     const link = obra.visible !== false ? `${urlPortafolio()}?foto=${obra.id}` : urlPortafolio()
     const texto = `💅 ${nombre} · ${db.ajustes.nombreEstudio}\nMira más trabajos y agenda tu cita aquí:\n${link}`
     try {
-      if (navigator.canShare?.({ files: [archivo], text: texto })) {
-        await navigator.share({ files: [archivo], text: texto })
-      } else if (navigator.canShare?.({ files: [archivo] })) {
-        await navigator.share({ files: [archivo] })
+      if (navigator.canShare?.({ files: [archivoCompartir], text: texto })) {
+        await navigator.share({ files: [archivoCompartir], text: texto })
+      } else if (navigator.canShare?.({ files: [archivoCompartir] })) {
+        await navigator.share({ files: [archivoCompartir] })
       } else {
         ui.avisar('Este navegador no permite compartir archivos.')
       }
@@ -184,6 +218,16 @@ function Visor({ id, onClose }: { id: string; onClose: () => void }) {
         ? <video className="viewer-media" src={url} controls playsInline />
         : <img className="viewer-media" src={url} alt={obra.titulo || 'Trabajo del portafolio'} />)}
       <p className="sub">{obra.tipo === 'manicura' ? 'Manicura' : 'Pedicura'} · {mayus(fechaLarga(new Date(obra.creadoEn)))}</p>
+      {obra.medio === 'foto' && !obra.marcada && (
+        <div className="card row">
+          <span className="row-main">
+            <span className="row-title">Sin marca de agua</span>
+            <span className="row-sub">Toca «Poner» y elige la uña</span>
+          </span>
+          <button type="button" className="btn btn-primary" disabled={!archivo} onClick={() => setMarcando(true)}>Poner</button>
+        </div>
+      )}
+      {marcando && archivo && <MarcarExistente obra={obra} original={archivo} onClose={() => setMarcando(false)} />}
       <div className="card row">
         <span className="row-main">
           <span className="row-title">Mostrar en el link para clientes</span>
@@ -197,6 +241,37 @@ function Visor({ id, onClose }: { id: string; onClose: () => void }) {
           <Icon name="trash" size={17} /> Borrar
         </ConfirmButton>
       </div>
+    </Sheet>
+  )
+}
+
+function MarcarExistente({ obra, original, onClose }: { obra: Obra; original: File; onClose: () => void }) {
+  const { acc } = useStore()
+  const ui = useUI()
+  const [vista, setVista] = useState('')
+  useEffect(() => {
+    const u = URL.createObjectURL(original)
+    setVista(u)
+    return () => URL.revokeObjectURL(u)
+  }, [original])
+  const [pos, setPos] = useState<PosMarca>({ ...MARCA_INICIAL })
+  const [guardando, setGuardando] = useState(false)
+  const guardar = async () => {
+    setGuardando(true)
+    try {
+      await acc.marcarObra(obra.id, await marcarFoto(original, pos))
+      ui.avisar('Marca de agua guardada')
+      onClose()
+    } catch {
+      ui.avisar('No se pudo guardar. Revisa la señal e intenta de nuevo.')
+      setGuardando(false)
+    }
+  }
+  return (
+    <Sheet title="Marca de agua" onClose={onClose}
+      footer={<button type="button" className="btn btn-primary btn-block" disabled={guardando} onClick={guardar}>{guardando ? 'Guardando…' : 'Guardar marca'}</button>}>
+      {vista && <EditorMarca src={vista} pos={pos} onCambio={setPos} />}
+      <p className="note">La foto se reemplaza por la versión con marca. Tu original queda en tu teléfono.</p>
     </Sheet>
   )
 }

@@ -70,6 +70,8 @@ export interface Obra {
   ruta: string
   /** Se muestra en el portafolio público (link para clientas). */
   visible?: boolean
+  /** La foto guardada ya lleva la marca de agua. */
+  marcada?: boolean
   creadoEn: string
 }
 

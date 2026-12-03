@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import completo from '../assets/logo/completo.webp'
+import marca from '../assets/logo/marca.webp'
 
 interface ObraPublica { id: string; titulo: string; tipo: 'manicura' | 'pedicura'; medio: 'foto' | 'video'; url: string; fecha: string }
 interface Datos { estudio: { nombre: string; whatsapp: string; codigo_pais: string }; obras: ObraPublica[] }
@@ -49,7 +50,7 @@ export function PortafolioPublico() {
   const agendar = datos ? whatsapp(datos, 'Hola 💅 Vi su portafolio y quiero agendar una cita.') : ''
 
   return (
-    <div className="p-app">
+    <div className="p-app" onContextMenu={(e) => e.preventDefault()}>
       <header className="p-cabeza">
         <img className="p-logo" src={completo} alt="Brava e' Bella Nail's Studio" />
         <h1 className="p-titulo">Nuestros trabajos</h1>
@@ -76,8 +77,9 @@ export function PortafolioPublico() {
           <button key={o.id} type="button" className="p-tile" onClick={() => setAbierta(i)} aria-label={`${o.titulo || ETIQUETA[o.tipo]}${o.medio === 'video' ? ', video' : ''}`}>
             {o.medio === 'video'
               ? <video src={o.url + '#t=0.1'} muted playsInline preload="metadata" />
-              : <img src={o.url} alt="" loading="lazy" />}
+              : <img src={o.url} alt="" loading="lazy" draggable={false} />}
             {o.medio === 'video' && <span className="p-play" aria-hidden="true">▶</span>}
+            {o.medio === 'video' && <img className="p-marca" src={marca} alt="" aria-hidden="true" draggable={false} />}
           </button>
         ))}
       </main>
@@ -135,7 +137,7 @@ function Visor({ obras, i, datos, onCambiar, onCerrar }: { obras: ObraPublica[];
     } catch { /* cancelado */ }
   }
   return (
-    <div className="p-visor" role="dialog" aria-modal="true" aria-label={o.titulo || ETIQUETA[o.tipo]}
+    <div className="p-visor" role="dialog" aria-modal="true" aria-label={o.titulo || ETIQUETA[o.tipo]} onContextMenu={(e) => e.preventDefault()}
       onTouchStart={(e) => { toque.current = e.touches[0].clientX }}
       onTouchEnd={(e) => {
         if (toque.current === null) return
@@ -146,8 +148,8 @@ function Visor({ obras, i, datos, onCambiar, onCerrar }: { obras: ObraPublica[];
       <button type="button" className="p-cerrar" onClick={onCerrar} aria-label="Cerrar">✕</button>
       <div className="p-medio">
         {o.medio === 'video'
-          ? <video key={o.id} src={o.url} controls autoPlay playsInline loop />
-          : <img key={o.id} src={o.url} alt={o.titulo || ETIQUETA[o.tipo]} />}
+          ? <><video key={o.id} src={o.url} controls controlsList="nodownload" disablePictureInPicture autoPlay playsInline loop /><img className="p-marca p-marca-grande" src={marca} alt="" aria-hidden="true" draggable={false} /></>
+          : <img key={o.id} src={o.url} alt={o.titulo || ETIQUETA[o.tipo]} draggable={false} />}
       </div>
       {obras.length > 1 && (
         <>
