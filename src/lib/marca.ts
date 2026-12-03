@@ -35,7 +35,7 @@ export async function marcarFoto(foto: Blob, p: PosMarca): Promise<Blob> {
   // sombra suave para que se lea sobre uñas claras y oscuras
   g.save()
   g.globalAlpha = 0.5
-  g.shadowColor = 'rgba(0,0,0,0.55)'
+  g.shadowColor = 'rgba(255,255,255,0.6)'
   g.shadowBlur = w * 0.08
   g.drawImage(m, x, y, w, h)
   g.restore()
